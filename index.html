@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Roommate Finder</title>
+  <meta name="description" content="Post available room seats, search listings by area, update rent, and claim empty seats in Roommate Finder.">
+  <meta name="color-scheme" content="light dark">
+  <style>
+    :root {
+      --bg: #f4f6f5;
+      --surface: #ffffff;
+      --surface-subtle: #edf2f0;
+      --text: #132220;
+      --text-muted: #465854;
+      --border: #d0dbd7;
+      --border-strong: #9fb2ac;
+      --input-border: #697b76;
+      --accent: #0f6b5c;
+      --accent-hover: #0a5246;
+      --accent-text: #ffffff;
+      --accent-soft: #e3f2ee;
+      --accent-soft-text: #0b4f44;
+      --danger: #a62626;
+      --danger-soft: #fbecec;
+      --danger-border: #d99b9b;
+      --focus: #0b57d0;
+      --disabled-bg: #e5eae8;
+      --disabled-text: #50605c;
+      --shadow-sm: 0 1px 2px rgb(19 34 32 / 0.06);
+      --shadow-md: 0 10px 26px -12px rgb(19 34 32 / 0.16), 0 2px 6px rgb(19 34 32 / 0.05);
+      --radius-sm: 0.5rem;
+      --radius-md: 0.75rem;
+      --radius-lg: 1rem;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1716;
+        --surface: #172321;
+        --surface-subtle: #1f2f2c;
+        --text: #eaf2f0;
+        --text-muted: #a6bbb5;
+        --border: #2a3e3a;
+        --border-strong: #3d5953;
+        --input-border: #68857d;
+        --accent: #3fb8a3;
+        --accent-hover: #58c9b5;
+        --accent-text: #08211c;
+        --accent-soft: #143630;
+        --accent-soft-text: #8ce3d4;
+        --danger: #f08a8a;
+        --danger-soft: #3a1d1f;
+        --danger-border: #7a3b3e;
+        --focus: #7ab3ff;
+        --disabled-bg: #22302d;
+        --disabled-text: #8fa39e;
+        --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
+        --shadow-md: 0 12px 28px -12px rgb(0 0 0 / 0.55);
+      }
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvb;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      font-family: var(--font-sans);
+      font-size: 1rem;
+      line-height: 1.5;
+      color: var(--text);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at top right, color-mix(in srgb, var(--accent) 10%, transparent), transparent 42rem);
+    }
+
+    :where(a, button, input):focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      clip-path: inset(50%);
+      overflow: hidden;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+      white-space: nowrap;
+    }
+
+    .skip-link {
+      position: absolute;
+      inset-block-start: -100%;
+      inset-inline-start: 1rem;
+      z-index: 100;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .skip-link:focus-visible {
+      inset-block-start: 1rem;
+    }
+
+    .container {
+      inline-size: min(100% - 2rem, 72rem);
+      margin-inline: auto;
+    }
+
+    /* Header & navigation */
+    .site-header {
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(10px);
+      border-block-end: 1px solid var(--border);
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: safe center;
+      justify-content: space-between;
+      gap: 0.75rem 1.5rem;
+      padding-block: 0.9rem;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      inline-size: 2.25rem;
+      block-size: 2.25rem;
+      border-radius: 0.65rem;
+      background: var(--accent);
+      color: var(--accent-text);
+      flex-shrink: 0;
+    }
+
+    .brand-mark svg {
+      display: block;
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .nav-list a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 2.5rem;
+      padding: 0.4rem 0.85rem;
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .nav-list a:hover {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    /* Hero */
+    .hero {
+      padding-block: clamp(2rem, 4vw, 3.25rem) clamp(1.25rem, 2.5vw, 2rem);
+    }
+
+    .hero h1 {
+      margin: 0;
+      max-inline-size: 18ch;
+      font-size: clamp(1.85rem, 4vw, 2.65rem);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+    }
+
+    .hero h1:focus {
+      outline: none;
+    }
+
+    .hero-copy {
+      margin: 0.75rem 0 0;
+      max-inline-size: 56ch;
+      color: var(--text-muted);
+      font-size: 1.05rem;
+    }
+
+    /* Main workspace layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.75rem;
+      align-items: start;
+      padding-block-end: 3.5rem;
+    }
+
+    @media (min-width: 56rem) {
+      .workspace {
+        grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+        gap: 2.25rem;
+      }
+
+      .post-panel {
+        position: sticky;
+        inset-block-start: 1.5rem;
+      }
+    }
+
+    /* Post form panel */
+    .post-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-md);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: -0.015em;
+    }
+
+    .panel-subtitle {
+      margin: 0.3rem 0 1.25rem;
+      color: var(--text-muted);
+      font-size: 0.9375rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.25rem;
+      margin-block-end: 1.1rem;
+    }
+
+    .field label {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .required-mark {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .field-hint {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="search"] {
+      inline-size: 100%;
+      min-block-size: 2.875rem;
+      padding: 0.65rem 0.85rem;
+      font: inherit;
+      font-size: max(1rem, 1em);
+      color: var(--text);
+      background: var(--surface);
+      border: 1.5px solid var(--input-border);
+      border-radius: var(--radius-sm);
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    input[type="text"]::placeholder,
+    input[type="number"]::placeholder,
+    input[type="search"]::placeholder {
+      color: var(--text-muted);
+      opacity: 0.8;
+    }
+
+    input[type="text"]:hover,
+    input[type="number"]:hover,
+    input[type="search"]:hover {
+      border-color: var(--text);
+    }
+
+    input:user-invalid {
+      border-color: var(--danger);
+      background: color-mix(in srgb, var(--danger-soft) 50%, var(--surface));
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+
+    @media (max-width: 24rem) {
+      .form-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      inline-size: 100%;
+      min-block-size: 3rem;
+      margin-block-start: 0.35rem;
+      padding: 0.7rem 1.25rem;
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--accent-text);
+      background: var(--accent);
+      border: 1.5px solid transparent;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background-color 150ms ease, transform 100ms ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .form-message {
+      margin: 0.75rem 0 0;
+      min-block-size: 1.25rem;
+      font-size: 0.9rem;
+      color: var(--accent-soft-text);
+    }
+
+    .form-message:empty {
+      display: none;
+    }
+
+    /* Listings & search */
+    .listings-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-block-end: 1.25rem;
+    }
+
+    .listings-heading-group {
+      min-inline-size: 0;
+    }
+
+    .listings-heading-group h2 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: -0.015em;
+    }
+
+    .listings-heading-group p {
+      margin: 0.25rem 0 0;
+      font-size: 0.9375rem;
+      color: var(--text-muted);
+    }
+
+    .search-box {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      flex: 1 1 14rem;
+      max-inline-size: 20rem;
+    }
+
+    .search-box label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Place cards rendered by list.js and enhanced by change.js */
+    #placeList {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr));
+      gap: 1rem;
+    }
+
+    #placeList:not(:has(article)) {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: 12rem;
+      padding: 2rem 1.5rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 1rem;
+      background: var(--surface);
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+    }
+
+    #placeList article {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: auto auto 1fr auto auto;
+      gap: 0.6rem;
+      padding: 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      min-inline-size: 0;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    #placeList article:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-md);
+    }
+
+    #placeList article h3 {
+      grid-column: 1 / -1;
+      margin: 0;
+      font-size: 1.2rem;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+      overflow-wrap: anywhere;
+    }
+
+    #placeList article p {
+      grid-column: 1 / -1;
+      margin: 0;
+    }
+
+    #placeList article p:nth-of-type(1) {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    #placeList article p:nth-of-type(2) {
+      justify-self: start;
+      align-self: start;
+      margin-block-end: 0.5rem;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border-radius: 999px;
+      color: var(--accent-soft-text);
+      background: var(--accent-soft);
+    }
+
+    /* Full state inferred from the disabled "Take a seat" button set by change.js */
+    #placeList article:has(button:nth-of-type(3):disabled) p:nth-of-type(2) {
+      color: var(--disabled-text);
+      background: var(--disabled-bg);
+    }
+
+    #placeList article button {
+      min-block-size: 2.75rem;
+      padding: 0.5rem 0.75rem;
+      font: inherit;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+
+    #placeList article button:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      border-color: var(--text-muted);
+    }
+
+    /* Delete button */
+    #placeList article button:nth-of-type(2) {
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    #placeList article button:nth-of-type(2):hover:not(:disabled) {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+    }
+
+    /* Primary seat claim button */
+    #placeList article button:nth-of-type(3) {
+      grid-column: 1 / -1;
+      color: var(--accent-text);
+      background: var(--accent);
+      border-color: transparent;
+    }
+
+    #placeList article button:nth-of-type(3):hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    #placeList article button:disabled {
+      cursor: not-allowed;
+      color: var(--disabled-text);
+      background: var(--disabled-bg);
+      border-color: var(--border);
+    }
+
+    @media (pointer: coarse) {
+      input[type="text"],
+      input[type="number"],
+      input[type="search"],
+      .btn-primary,
+      #placeList article button {
+        min-block-size: 3rem;
+      }
+    }
+
+    /* Footer */
+    .site-footer {
+      border-block-start: 1px solid var(--border);
+      background: var(--surface);
+      padding-block: 1.25rem;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+    }
+
+    .site-footer p {
+      margin: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script src="change.js" defer></script>
+  <script src="list.js" defer></script>
+  <script src="add.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container topbar">
+      <a class="brand" href="#main-content">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5 12 3l9 7.5"></path>
+            <path d="M5 9.5V20h14V9.5"></path>
+            <path d="M9.5 20v-5.5h5V20"></path>
+          </svg>
+        </span>
+        <span>Roommate Finder</span>
+      </a>
+      <nav aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="#post-place">Post a place</a></li>
+          <li><a href="#listings">Browse listings</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1 id="main-content" tabindex="-1">Find a roommate or fill an empty seat</h1>
+      <p class="hero-copy">
+        Share open room seats with monthly rent in taka, filter listings by area, update rent, or claim a seat in one click.
+      </p>
+    </section>
+
+    <div class="workspace">
+      <section class="post-panel" id="post-place" aria-labelledby="post-place-heading">
+        <h2 class="panel-title" id="post-place-heading">Post a place</h2>
+        <p class="panel-subtitle">Add an available flat or mess seat to the list.</p>
+
+        <form id="placeForm" aria-labelledby="post-place-heading">
+          <div class="field">
+            <label for="area">Area <span class="required-mark" aria-hidden="true">*</span></label>
+            <span class="field-hint" id="area-hint">Neighborhood or street name</span>
+            <input
+              id="area"
+              name="area"
+              type="text"
+              placeholder="e.g. Dhanmondi"
+              aria-describedby="area-hint"
+              enterkeyhint="next"
+              required
+            >
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="rent">Rent per seat (৳) <span class="required-mark" aria-hidden="true">*</span></label>
+              <span class="field-hint" id="rent-hint">Monthly amount</span>
+              <input
+                id="rent"
+                name="rent"
+                type="number"
+                min="1"
+                step="any"
+                inputmode="numeric"
+                placeholder="e.g. 4500"
+                aria-describedby="rent-hint"
+                enterkeyhint="next"
+                required
+              >
+            </div>
+
+            <div class="field">
+              <label for="seats">Empty seats <span class="required-mark" aria-hidden="true">*</span></label>
+              <span class="field-hint" id="seats-hint">Available now</span>
+              <input
+                id="seats"
+                name="seats"
+                type="number"
+                min="1"
+                step="1"
+                inputmode="numeric"
+                placeholder="e.g. 2"
+                aria-describedby="seats-hint"
+                enterkeyhint="done"
+                required
+              >
+            </div>
+          </div>
+
+          <button class="btn-primary" type="submit">Post place</button>
+          <p class="form-message" id="formMessage" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section id="listings" aria-labelledby="listings-heading">
+        <div class="listings-header">
+          <div class="listings-heading-group">
+            <h2 id="listings-heading">Available places</h2>
+            <p>Edit rent, delete posts, or take an available seat.</p>
+          </div>
+
+          <search class="search-box">
+            <label for="areaSearch">Search by area</label>
+            <input
+              id="areaSearch"
+              name="areaSearch"
+              type="search"
+              placeholder="e.g. Mirpur"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              enterkeyhint="search"
+            >
+          </search>
+        </div>
+
+        <section id="placeList"></section>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Roommate Finder — listings are saved locally in your browser.</p>
+    </div>
+  </footer>
+</body>
+</html>
